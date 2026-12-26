@@ -22,7 +22,6 @@ import { type BackupData, createBackup, readBackup, restoreBackup } from '@/lib/
 import { LIMITS, type Settings, type Theme, THEMES, WIDGETS } from '@/lib/data'
 import { backgroundImageStore, settingsStore, useStore } from '@/lib/storage'
 import { strings } from '@/lib/strings'
-import { GithubField } from './github-field'
 
 const t = strings.settings
 
@@ -53,11 +52,6 @@ function SettingsForm() {
         <span className="font-label font-medium">{strings.city.label}</span>
         <CityPicker value={settings.city} onChange={(city) => change({ city })} />
       </div>
-      <GithubField
-        key={`github-${settings.githubUsername}`}
-        value={settings.githubUsername}
-        onChange={(githubUsername) => change({ githubUsername })}
-      />
       <Choice
         label={t.theme}
         value={settings.theme}
@@ -85,11 +79,6 @@ function SettingsForm() {
         />
         <Toggle label={t.blurClock} checked={settings.blurClock} onChange={(blurClock) => change({ blurClock })} />
       </Group>
-      <Toggle
-        label={strings.localhost.toggle}
-        checked={settings.checkLocalhost}
-        onChange={(checkLocalhost) => change({ checkLocalhost })}
-      />
       <Group title={t.widgets}>
         {WIDGETS.map((id) => (
           <Toggle
@@ -250,7 +239,7 @@ function BackupButtons() {
           <DialogHeader>
             <DialogTitle>{t.importTitle}</DialogTitle>
             <DialogDescription>
-              {backup && t.importSummary(backup.todos.length, backup.shortcuts.length, backup.projects.length)}
+              {backup && t.importSummary(backup.todos.length, backup.shortcuts.length)}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

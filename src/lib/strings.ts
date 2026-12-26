@@ -26,8 +26,6 @@ export const strings = {
   },
   fetchErrors: {
     network: "Can't connect.",
-    'rate-limit': 'GitHub request limit reached. Retrying automatically.',
-    'not-found': 'Username not found.',
   } satisfies Record<FetchErrorKind, string>,
   onboarding: { submit: 'Open dashboard' },
   clock: {
@@ -45,6 +43,7 @@ export const strings = {
     title: 'Bookmarks',
     more: 'More bookmarks',
     empty: 'Empty folder',
+    moveFailed: 'Chrome could not move this bookmark.',
     needsReload: 'Reload Localhome in chrome://extensions, then turn on Bookmarks again.',
   },
   search: { placeholder: 'Search the web', submit: 'Search' },
@@ -65,24 +64,10 @@ export const strings = {
     placeholder: 'Type a to-do, then Enter',
     remaining: (count: number) => `${count} left`,
   },
-  localhost: {
-    title: 'Localhost',
-    empty: 'Add project',
-    addTitle: 'Add project',
-    editTitle: 'Edit project',
-    description: 'Chrome will ask for access to localhost to check the status.',
-    name: 'Project name',
-    namePlaceholder: 'My API',
-    port: 'Port',
-    invalidPort: 'Port must be a number from 1 to 65535.',
-    status: { up: 'running', down: 'stopped', checking: 'checking' },
-    needsPermission: 'Status needs access to localhost.',
-    grant: 'Allow',
-    paused: 'Status checks are off.',
-    toggle: 'Check localhost status',
-    full: (max: number) => `Up to ${max} projects.`,
+  weather: {
+    reload: 'Reload weather',
+    sources: { bmkg: 'Weather data by BMKG', 'open-meteo': 'Weather data by Open-Meteo' },
   },
-  weather: { reload: 'Reload weather', source: 'Weather data by Open-Meteo' },
   city: {
     label: 'City for weather',
     placeholder: 'Type a city name',
@@ -90,17 +75,6 @@ export const strings = {
     pick: 'Pick your city:',
     none: 'City not found.',
     clear: 'Remove city',
-  },
-  github: {
-    title: 'GitHub',
-    empty: 'Add GitHub username',
-    username: 'GitHub username',
-    invalidUsername: 'Usernames can only contain letters, numbers, and hyphens.',
-    prs: (count: string) => `PRs ${count}`,
-    issues: (count: string) => `Issues ${count}`,
-    noPrs: 'No open public PRs.',
-    noIssues: 'No open public issues.',
-    more: 'See all on GitHub',
   },
   settings: {
     title: 'Settings',
@@ -134,17 +108,15 @@ export const strings = {
       search: 'Search',
       shortcuts: 'Shortcuts',
       todos: 'To-do',
-      localhost: 'Localhost',
       weather: 'Weather',
-      github: 'GitHub',
     } satisfies Record<WidgetId, string>,
     data: 'Data',
     export: 'Export',
     import: 'Import',
     importInvalid: "This file isn't a valid Localhome backup.",
     importTitle: 'Replace all data?',
-    importSummary: (todos: number, shortcuts: number, projects: number) =>
-      `The file has ${plural(todos, 'to-do')}, ${plural(shortcuts, 'shortcut')}, and ${plural(projects, 'project')}. Your current data will be replaced.`,
+    importSummary: (todos: number, shortcuts: number) =>
+      `The file has ${plural(todos, 'to-do')} and ${plural(shortcuts, 'shortcut')}. Your current data will be replaced.`,
     importConfirm: 'Replace data',
     importDone: 'Data restored.',
   },
@@ -153,6 +125,7 @@ export const strings = {
     partlyCloudy: 'Partly cloudy',
     cloudy: 'Cloudy',
     fog: 'Foggy',
+    haze: 'Haze',
     drizzle: 'Drizzle',
     rain: 'Rain',
     snow: 'Snow',
@@ -162,12 +135,13 @@ export const strings = {
   },
 }
 
-/** Keterangan cuaca untuk kode WMO dari Open-Meteo. */
+/** Keterangan cuaca untuk kode WMO. */
 export function weatherText(code: number): string {
   const names = strings.weatherNames
   if (code === 0) return names.clear
   if (code <= 2) return names.partlyCloudy
   if (code === 3) return names.cloudy
+  if (code === 5 || code === 10) return names.haze
   if (code <= 48) return names.fog
   if (code <= 57) return names.drizzle
   if (code <= 67) return names.rain

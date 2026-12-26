@@ -1,4 +1,4 @@
-import { GitPullRequestIcon, ListTodoIcon, ServerIcon, SettingsIcon } from 'lucide-react'
+import { ListTodoIcon, SettingsIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { dashboardButton, WidgetBoundary, WidgetDialog } from '@/components/widget'
@@ -6,8 +6,6 @@ import { Toaster } from '@/components/ui/sonner'
 import { Background, cardClass, textClass } from '@/features/background/background'
 import { Bookmarks } from '@/features/bookmarks/bookmarks'
 import { Clock } from '@/features/clock/clock'
-import { Github } from '@/features/github/github'
-import { Localhost } from '@/features/localhost/localhost'
 import { Search } from '@/features/search/search'
 import { Onboarding } from '@/features/settings/onboarding'
 import { SettingsSheet } from '@/features/settings/settings-sheet'
@@ -92,24 +90,7 @@ function Dashboard() {
       <footer className="flex flex-wrap justify-center gap-3">
         {widgets.todos && (
           <WidgetDialog tall label={names.todos} icon={<ListTodoIcon />}>
-            {() => <Todos />}
-          </WidgetDialog>
-        )}
-        {widgets.localhost && (
-          <WidgetDialog tall label={names.localhost} icon={<ServerIcon />}>
-            {() => <Localhost />}
-          </WidgetDialog>
-        )}
-        {widgets.github && (
-          <WidgetDialog tall label={names.github} icon={<GitPullRequestIcon />}>
-            {(close) => (
-              <Github
-                onSetup={() => {
-                  close()
-                  setSettingsOpen(true)
-                }}
-              />
-            )}
+            <Todos />
           </WidgetDialog>
         )}
       </footer>

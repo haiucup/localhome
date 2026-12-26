@@ -1,4 +1,4 @@
-import { Component, type ReactNode, useState } from 'react'
+import { Component, type ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { strings } from '@/lib/strings'
@@ -28,18 +28,16 @@ export class WidgetBoundary extends Component<{ children: ReactNode }, { failed:
 interface WidgetPanelProps {
   title: string
   action?: ReactNode
-  /** Menandai widget khas developer. */
-  accent?: boolean
   children: ReactNode
 }
 
 /** Isi modal sebuah widget. Harus berada di dalam `WidgetDialog`. */
-export function WidgetPanel({ title, action, accent, children }: WidgetPanelProps) {
+export function WidgetPanel({ title, action, children }: WidgetPanelProps) {
   return (
     <>
       {/* Ruang di kanan untuk tombol tutup milik modal. */}
       <DialogHeader className="min-h-7 flex-row items-center justify-between pr-8">
-        <DialogTitle className={cn('text-lg', accent && 'text-brand')}>{title}</DialogTitle>
+        <DialogTitle className="text-lg">{title}</DialogTitle>
         {action && <div className="flex items-center gap-1">{action}</div>}
       </DialogHeader>
       <div className="flex min-h-0 flex-1 flex-col gap-2">{children}</div>
@@ -52,14 +50,13 @@ interface WidgetDialogProps {
   icon: ReactNode
   /** Tinggi tetap untuk widget berisi daftar, supaya modal tidak berubah ukuran saat isinya berubah. */
   tall?: boolean
-  children: (close: () => void) => ReactNode
+  children: ReactNode
 }
 
 /** Tombol di dashboard yang membuka widget dalam modal. */
 export function WidgetDialog({ label, icon, tall, children }: WidgetDialogProps) {
-  const [open, setOpen] = useState(false)
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog>
       <DialogTrigger className={dashboardButton}>
         {icon}
         {label}
@@ -72,7 +69,7 @@ export function WidgetDialog({ label, icon, tall, children }: WidgetDialogProps)
           if (event.target instanceof Element && event.target.closest('[data-editing]')) event.preventDefault()
         }}
       >
-        <WidgetBoundary>{children(() => setOpen(false))}</WidgetBoundary>
+        <WidgetBoundary>{children}</WidgetBoundary>
       </DialogContent>
     </Dialog>
   )
@@ -81,16 +78,6 @@ export function WidgetDialog({ label, icon, tall, children }: WidgetDialogProps)
 /** Tombol yang langsung berada di atas background, jadi warnanya ikut warna teks di sana. */
 export const dashboardButton =
   'flex h-10 items-center gap-2 rounded-lg border border-current/70 px-3.5 text-sm outline-none hover:bg-current/10 focus-visible:ring-3 focus-visible:ring-ring [&_svg]:size-4'
-
-export function EmptyState({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <div className="grid flex-1 place-items-center">
-      <Button variant="outline" onClick={onClick}>
-        {label}
-      </Button>
-    </div>
-  )
-}
 
 export function Field({ label, error, children }: { label: string; error?: string | null; children: ReactNode }) {
   return (

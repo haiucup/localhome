@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { parseBackgroundImage, parseProjects, parseSettings, parseShortcuts, parseTodos } from './data'
+import { parseBackgroundImage, parseSettings, parseShortcuts, parseTodos } from './data'
 
 /** Area penyimpanan minimal, supaya logika di bawah bisa dites tanpa Chrome. */
 export interface Area {
@@ -123,7 +123,6 @@ export const localArea = hasChromeStorage ? chromeArea('local') : devArea('local
 
 export const settingsStore = createStore({ area: syncArea, key: 'settings', parse: parseSettings })
 export const shortcutsStore = createStore({ area: syncArea, key: 'shortcuts', parse: parseShortcuts })
-export const projectsStore = createStore({ area: syncArea, key: 'projects', parse: parseProjects })
 export const todosStore = createStore({ area: localArea, key: 'todos', parse: parseTodos })
 export const backgroundImageStore = createStore({
   area: localArea,

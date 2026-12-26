@@ -5,14 +5,10 @@ const MINUTE = 60_000
 const RETRY_AFTER = MINUTE
 const REQUEST_TIMEOUT = 10_000
 
-export type FetchErrorKind = 'network' | 'rate-limit' | 'not-found'
+export type FetchErrorKind = 'network'
 
 export class FetchError extends Error {
-  constructor(
-    readonly kind: FetchErrorKind,
-    /** Waktu (ms) paling cepat untuk mencoba lagi, kalau server memberitahu. */
-    readonly retryAt?: number,
-  ) {
+  constructor(readonly kind: FetchErrorKind) {
     super(kind)
   }
 }
@@ -88,7 +84,7 @@ export function useCached<T>(
           data: old?.data ?? null,
           fetchedAt: old?.fetchedAt ?? 0,
           error: failure.kind,
-          retryAt: failure.retryAt ?? Date.now() + RETRY_AFTER,
+          retryAt: Date.now() + RETRY_AFTER,
         }
       }
       running = false

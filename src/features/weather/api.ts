@@ -1,7 +1,9 @@
 import { createCacheStore, FetchError, fetchJson } from '@/lib/cache'
 import type { City } from '@/lib/data'
+import { fetchBmkg, isIndonesianCity } from './bmkg'
 
 export interface Weather {
+  source: 'bmkg' | 'open-meteo'
   temperature: number
   code: number
   isDay: boolean
@@ -10,7 +12,7 @@ export interface Weather {
 export const WEATHER_TTL = 30 * 60_000
 export const weatherCache = createCacheStore<Weather>('weather')
 
-export async function fetchWeather({ lat, lon }: City, signal: AbortSignal): Promise<Weather> {
+async function fetchOpenMeteo({ lat, lon }: City, signal: AbortSignal): Promise<Weather> {
   const params = new URLSearchParams({
     latitude: String(lat),
     longitude: String(lon),
@@ -21,7 +23,19 @@ export async function fetchWeather({ lat, lon }: City, signal: AbortSignal): Pro
   if (!response.ok || typeof current?.temperature_2m !== 'number' || typeof current.weather_code !== 'number') {
     throw new FetchError('network')
   }
-  return { temperature: current.temperature_2m, code: current.weather_code, isDay: current.is_day === 1 }
+  return { source: 'open-meteo', temperature: current.temperature_2m, code: current.weather_code, isDay: current.is_day === 1 }
+}
+
+/** BMKG untuk kota di Indonesia, Open-Meteo untuk kota lain atau saat BMKG gagal. */
+export async function fetchWeather(city: City, signal: AbortSignal): Promise<Weather> {
+  if (isIndonesianCity(city)) {
+    try {
+      return await fetchBmkg(city, signal)
+    } catch {
+      signal.throwIfAborted()
+    }
+  }
+  return fetchOpenMeteo(city, signal)
 }
 
 export async function searchCities(name: string, signal: AbortSignal): Promise<City[]> {

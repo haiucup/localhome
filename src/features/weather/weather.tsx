@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils'
 import { fetchWeather, WEATHER_TTL, type Weather as WeatherData, weatherCache } from './api'
 
 const t = strings.weather
+const SOURCE_URLS = { bmkg: 'https://www.bmkg.go.id/', 'open-meteo': 'https://open-meteo.com/' }
 
 function iconFor({ code, isDay }: WeatherData) {
   if (code === 0) return isDay ? SunIcon : MoonIcon
@@ -42,7 +43,7 @@ export function Weather() {
 
 function CityWeather({ city }: { city: City }) {
   const { hour12 } = useStore(settingsStore)
-  const { data, fetchedAt, error, loading, reload } = useCached(weatherCache, `${city.lat},${city.lon}`, WEATHER_TTL, (signal) =>
+  const { data, fetchedAt, error, loading, reload } = useCached(weatherCache, `v2:${city.lat},${city.lon}`, WEATHER_TTL, (signal) =>
     fetchWeather(city, signal),
   )
   const Icon = data && iconFor(data)
@@ -70,9 +71,11 @@ function CityWeather({ city }: { city: City }) {
         {data
           ? `${error ? `${strings.fetchErrors[error]} ` : ''}${strings.common.updatedAt(formatUpdated(fetchedAt, hour12))} · `
           : `${error ? strings.fetchErrors[error] : strings.common.loading} `}
-        <a href="https://open-meteo.com/" className="underline underline-offset-2">
-          {t.source}
-        </a>
+        {data && (
+          <a href={SOURCE_URLS[data.source]} className="underline underline-offset-2">
+            {t.sources[data.source]}
+          </a>
+        )}
       </p>
     </section>
   )

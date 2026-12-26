@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { isDarkColor } from '@/features/background/background'
-import { parseSearch, rateLimitReset } from '@/features/github/api'
 import { createBackup, readBackup } from './backup'
 import { type CacheEntry, shouldFetch } from './cache'
 import { dayNumber, dayPart, formatClock, isIndonesia } from './time'
@@ -17,7 +16,7 @@ describe('cache', () => {
     expect(shouldFetch(entry({ fetchedAt: 9999 }), 'a', 100, 1000)).toBe(true)
   })
   it('menunggu retryAt setelah gagal', () => {
-    const failed = entry({ error: 'rate-limit', retryAt: 5000 })
+    const failed = entry({ error: 'network', retryAt: 5000 })
     expect(shouldFetch(failed, 'a', 100, 4999)).toBe(false)
     expect(shouldFetch(failed, 'a', 100, 5000)).toBe(true)
   })
@@ -47,22 +46,6 @@ describe('waktu', () => {
   })
 })
 
-describe('GitHub', () => {
-  it('mengambil judul dan repo, dan membuang tautan asing', () => {
-    const item = { title: 'Fix', html_url: 'https://github.com/a/b/pull/3' }
-    expect(parseSearch({ total_count: 2, items: [item, { html_url: 'javascript:1' }] })).toEqual({
-      total: 2,
-      items: [{ title: 'Fix', url: item.html_url, repo: 'a/b' }],
-    })
-    expect(() => parseSearch({ message: 'x' })).toThrow()
-  })
-  it('membaca waktu reset', () => {
-    expect(rateLimitReset(new Headers({ 'retry-after': '30' }), 1000)).toBe(31_000)
-    expect(rateLimitReset(new Headers({ 'x-ratelimit-reset': '9', 'x-ratelimit-remaining': '0' }), 0)).toBe(9000)
-    expect(rateLimitReset(new Headers(), 0)).toBeUndefined()
-  })
-})
-
 it('isDarkColor memilih warna teks', () => {
   expect(['#000000', '#1e293b', '#f3e9dc', '#ffffff'].map(isDarkColor)).toEqual([true, true, false, false])
 })
@@ -80,6 +63,15 @@ describe('cadangan', () => {
     const { backgroundImage: _, ...old } = file.data
     expect(readBackup(JSON.stringify({ ...file, data: old }))).not.toHaveProperty('backgroundImage')
     expect(readBackup(JSON.stringify(file))).toHaveProperty('backgroundImage', null)
+  })
+  it('cadangan lama yang masih berisi proyek dan GitHub tetap terbaca', () => {
+    const file = createBackup()
+    const settings = { ...file.data.settings, name: 'A', githubUsername: 'x' }
+    const old = { ...file, data: { ...file.data, settings, projects: [{ id: 'p', name: 'Web', port: 3000 }] } }
+    const data = readBackup(JSON.stringify(old))
+    expect(data?.settings.name).toBe('A')
+    expect(data).not.toHaveProperty('projects')
+    expect(data?.settings).not.toHaveProperty('githubUsername')
   })
   it('membaca ulang hasil ekspor', () => {
     const file = createBackup()

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isGithubUsername, LIMITS, normalizeUrl, parseBackgroundImage, parsePort, parseProjects, parseSettings, parseShortcuts, parseTodos } from './data'
+import { LIMITS, normalizeUrl, parseBackgroundImage, parseSettings, parseShortcuts, parseTodos } from './data'
 
 describe('normalizeUrl', () => {
   it.each([
@@ -20,28 +20,17 @@ it('parseBackgroundImage menolak selain data URL gambar', () => {
   expect(bad.map(parseBackgroundImage)).toEqual([null, null, null, null])
 })
 
-it('parsePort hanya menerima 1 sampai 65535', () => {
-  expect(['1', '65535', 3000, ' 80 '].map(parsePort)).toEqual([1, 65535, 3000, 80])
-  expect(['0', '65536', '3.5', 'abc', '', -1, null].map(parsePort)).toEqual(Array(7).fill(null))
-})
-
-it('isGithubUsername menolak karakter yang bisa mengubah query', () => {
-  expect(isGithubUsername('octo-cat')).toBe(true)
-  expect(['', '-a', 'a b', 'a+type:pr', 'a'.repeat(40)].some(isGithubUsername)).toBe(false)
-})
-
 it('parseSettings memberi nilai bawaan dan membuang nilai yang salah', () => {
   expect(parseSettings(undefined)).toMatchObject({ onboarded: false, showSeconds: true, showGreeting: true, blurClock: true, theme: 'system', background: 'image', city: null })
-  const settings = parseSettings({ theme: 'neon', background: 'url(x)', widgets: { github: false }, city: { name: 'X' } })
+  const settings = parseSettings({ theme: 'neon', background: 'url(x)', widgets: { weather: false }, city: { name: 'X' } })
   expect(settings).toMatchObject({ theme: 'system', background: 'image', city: null })
-  expect(settings.widgets).toMatchObject({ github: false, clock: true })
+  expect(settings.widgets).toMatchObject({ weather: false, clock: true })
 })
 
 it('daftar membuang item rusak, mengganti id kembar, dan mematuhi batas', () => {
   const todos = parseTodos([{ id: 'a', text: 'x' }, { id: 'a', text: 'y', done: true }, { text: ' ' }, null])
   expect(todos.map((todo) => [todo.text, todo.done])).toEqual([['x', false], ['y', true]])
   expect(todos[0].id).not.toBe(todos[1].id)
-  expect(parseProjects([{ port: 99999 }, { port: 3000 }])).toMatchObject([{ name: 'localhost:3000', port: 3000 }])
   expect(parseShortcuts(Array(20).fill({ url: 'a.com' }))).toHaveLength(LIMITS.shortcuts)
 })
 
@@ -51,5 +40,4 @@ it('data terbesar tetap muat di batas 8 KB per item sync', () => {
   const shortcuts = parseShortcuts(Array(12).fill({ name: 'n'.repeat(99), url }))
   expect(shortcuts).toHaveLength(12)
   expect(size(shortcuts)).toBeLessThan(8000)
-  expect(size(parseProjects(Array(30).fill({ name: 'n'.repeat(99), port: 65535 })))).toBeLessThan(8000)
 })

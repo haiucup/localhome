@@ -10,6 +10,8 @@ export interface Bookmark {
   children: Bookmark[]
 }
 
+export type Side = 'before' | 'after'
+
 type Node = chrome.bookmarks.BookmarkTreeNode
 
 const PERMISSION = { permissions: ['bookmarks' as const] }
@@ -81,8 +83,24 @@ export function useBookmarksPermission(): boolean {
 export const faviconUrl = (pageUrl: string): string | null =>
   permissions ? chrome.runtime.getURL(`/_favicon/?${new URLSearchParams({ pageUrl, size: '32' })}`) : null
 
+/** Memindahkan bookmark ke sebelum atau sesudah `target`. Urutan di Chrome ikut berubah. */
+export async function moveInChrome(id: string, target: string, side: Side): Promise<void> {
+  // Posisi dibaca dari Chrome, karena bookmarklet yang disembunyikan tetap punya nomor urut.
+  const [{ parentId, index = 0 }] = await chrome.bookmarks.get(target)
+  // Chrome menghitung posisi tujuan sebelum bookmark dicabut dari tempat lamanya, jadi tidak perlu dikurangi.
+  await chrome.bookmarks.move(id, { parentId, index: side === 'before' ? index : index + 1 })
+}
+
+export function moveInList<T extends { id: string }>(items: T[], id: string, target: string, side: Side): T[] {
+  const moved = items.find((item) => item.id === id)
+  if (!moved || id === target) return items
+  const rest = items.filter((item) => item !== moved)
+  const index = rest.findIndex((item) => item.id === target)
+  return index < 0 ? items : rest.toSpliced(side === 'before' ? index : index + 1, 0, moved)
+}
+
 /** Hanya dipakai setelah izin diberikan. */
-export function useBookmarks(): Bookmark[] {
+export function useBookmarks() {
   const [items, setItems] = useState(permissions ? [] : SAMPLE)
   useEffect(() => {
     const api = permissions && chrome.bookmarks
@@ -95,5 +113,16 @@ export function useBookmarks(): Bookmark[] {
       for (const event of events) event.removeListener(refresh)
     }
   }, [])
-  return items
+
+  const move = (id: string, target: string, side: Side) => {
+    // Langsung tampil di tempat baru, lalu disamakan dengan Chrome lewat `onMoved`.
+    setItems((current) => moveInList(current, id, target, side))
+    if (!permissions) return
+    moveInChrome(id, target, side).catch(async (error) => {
+      console.error(error)
+      toast.error(strings.bookmarks.moveFailed)
+      setItems(barItems(await chrome.bookmarks.getTree()))
+    })
+  }
+  return { items, move }
 }

@@ -1,5 +1,5 @@
-import { parseBackgroundImage, parseProjects, parseSettings, parseShortcuts, parseTodos } from './data'
-import { backgroundImageStore, projectsStore, settingsStore, shortcutsStore, todosStore } from './storage'
+import { parseBackgroundImage, parseSettings, parseShortcuts, parseTodos } from './data'
+import { backgroundImageStore, settingsStore, shortcutsStore, todosStore } from './storage'
 
 const BACKUP_VERSION = 1
 
@@ -11,7 +11,6 @@ export function createBackup(now = new Date()) {
     data: {
       settings: settingsStore.get(),
       shortcuts: shortcutsStore.get(),
-      projects: projectsStore.get(),
       todos: todosStore.get(),
       backgroundImage: backgroundImageStore.get(),
     },
@@ -33,13 +32,12 @@ export function readBackup(content: string): BackupData | null {
   if (file?.app !== 'localhome' || typeof file.data !== 'object' || file.data === null) return null
   if (typeof file.schemaVersion !== 'number' || file.schemaVersion > BACKUP_VERSION) return null
   // Bagian yang hilang berarti file rusak; menganggapnya kosong akan menghapus data pengguna.
-  const { settings, shortcuts, projects, todos } = file.data
+  const { settings, shortcuts, todos } = file.data
   if (typeof settings !== 'object' || settings === null) return null
-  if (![shortcuts, projects, todos].every(Array.isArray)) return null
+  if (![shortcuts, todos].every(Array.isArray)) return null
   return {
     settings: { ...parseSettings(settings), onboarded: true },
     shortcuts: parseShortcuts(shortcuts),
-    projects: parseProjects(projects),
     todos: parseTodos(todos),
     ...('backgroundImage' in file.data && { backgroundImage: parseBackgroundImage(file.data.backgroundImage) }),
   }
@@ -51,7 +49,6 @@ export async function restoreBackup(data: BackupData): Promise<boolean> {
     backgroundImage === undefined || backgroundImageStore.update(() => backgroundImage),
     todosStore.update(() => data.todos),
     shortcutsStore.update(() => data.shortcuts),
-    projectsStore.update(() => data.projects),
     settingsStore.update(() => data.settings),
   ])
   return results.every(Boolean)

@@ -1,6 +1,6 @@
 import { ChevronRightIcon, ChevronsRightIcon, FolderIcon, GlobeIcon } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
-import { type MouseEvent, type ReactNode, useLayoutEffect, useRef, useState } from 'react'
+import { type ComponentProps, type DragEvent, type MouseEvent, useLayoutEffect, useRef, useState } from 'react'
 import { cardClass } from '@/features/background/background'
 import { settingsStore, useStore } from '@/lib/storage'
 import { strings } from '@/lib/strings'
@@ -31,14 +31,14 @@ function SiteIcon({ url }: { url: string }) {
   const [failed, setFailed] = useState(false)
   const source = faviconUrl(url)
   return source && !failed ? (
-    <img src={source} alt="" className="size-4 shrink-0" onError={() => setFailed(true)} />
+    <img src={source} alt="" draggable={false} className="size-4 shrink-0" onError={() => setFailed(true)} />
   ) : (
     <GlobeIcon className="size-4 shrink-0" />
   )
 }
 
 function BookmarkBar() {
-  const items = useBookmarks()
+  const { items, move } = useBookmarks()
   const { background } = useStore(settingsStore)
   const list = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(items.length)
@@ -59,10 +59,42 @@ function BookmarkBar() {
     return () => observer.disconnect()
   }, [items])
 
+  const [dragged, setDragged] = useState<string | null>(null)
+  /** Celah tempat bookmark akan diletakkan: 0 sebelum item pertama, `visible` sesudah item terakhir. */
+  const [gap, setGap] = useState<number | null>(null)
+  const endDrag = () => {
+    setDragged(null)
+    setGap(null)
+  }
+  const dragOver = (event: DragEvent) => {
+    if (!dragged) return
+    event.preventDefault()
+    const shown = ([...list.current!.children] as HTMLElement[]).slice(0, visible)
+    const next = shown.findIndex((child) => {
+      const { left, width } = child.getBoundingClientRect()
+      return event.clientX < left + width / 2
+    })
+    const target = next < 0 ? shown.length : next
+    const from = items.findIndex((item) => item.id === dragged)
+    // Celah di kiri dan kanan item itu sendiri tidak mengubah posisinya.
+    setGap(target === from || target === from + 1 ? null : target)
+  }
+  const drop = (event: DragEvent) => {
+    if (!dragged) return
+    event.preventDefault()
+    if (gap !== null) {
+      if (gap < visible) move(dragged, items[gap].id, 'before')
+      else move(dragged, items[visible - 1].id, 'after')
+    }
+    endDrag()
+  }
+
   if (items.length === 0) return null
   return (
     <nav
       aria-label={t.title}
+      onDragOver={dragOver}
+      onDrop={drop}
       className={cn(
         'flex rounded-xl p-1 backdrop-blur-sm [@media(max-height:700px)]:py-0',
         cardClass(background),
@@ -70,20 +102,31 @@ function BookmarkBar() {
     >
       <div ref={list} className="relative flex h-8 min-w-0 flex-1 flex-wrap gap-x-1 overflow-hidden">
         {items.map((item, index) => {
-          const hidden = index >= visible && 'invisible'
+          const props = {
+            draggable: true,
+            onDragStart: () => setDragged(item.id),
+            onDragEnd: endDrag,
+            className: cn(
+              barItem,
+              index >= visible && 'invisible',
+              item.id === dragged && 'opacity-40',
+              gap === index && 'shadow-[inset_2px_0_currentColor]',
+              gap === visible && index === visible - 1 && 'shadow-[inset_-2px_0_currentColor]',
+            ),
+          }
           return item.url ? (
             <a
               key={item.id}
               href={item.url}
               title={item.title}
               onClick={(event) => openSpecial(event, item.url!)}
-              className={cn(barItem, hidden)}
+              {...props}
             >
               <SiteIcon url={item.url} />
               <span className="truncate">{item.title}</span>
             </a>
           ) : (
-            <Folder key={item.id} items={item.children} title={item.title} className={cn(barItem, hidden)}>
+            <Folder key={item.id} items={item.children} title={item.title} {...props}>
               <FolderIcon className="size-4 shrink-0" />
               <span className="truncate">{item.title}</span>
             </Folder>
@@ -99,19 +142,27 @@ function BookmarkBar() {
   )
 }
 
-interface FolderProps {
-  items: Bookmark[]
-  title: string
-  className: string
-  children: ReactNode
-}
+type FolderProps = Omit<ComponentProps<'button'>, 'title'> & { items: Bookmark[]; title: string }
 
-function Folder({ items, title, className, children }: FolderProps) {
+function Folder({ items, title, ...props }: FolderProps) {
+  const [open, setOpen] = useState(false)
+  const wasOpen = useRef(false)
   return (
-    <DropdownMenu.Root modal={false}>
-      <DropdownMenu.Trigger aria-label={title} title={title} className={className}>
-        {children}
-      </DropdownMenu.Trigger>
+    <DropdownMenu.Root modal={false} open={open} onOpenChange={setOpen}>
+      <DropdownMenu.Trigger
+        aria-label={title}
+        title={title}
+        // Bawaannya menu terbuka saat tombol mouse ditekan, jadi folder tidak bisa digeser. Di sini menunggu klik.
+        onPointerDown={(event) => {
+          event.preventDefault()
+          wasOpen.current = open
+        }}
+        onClick={() => {
+          setOpen(!wasOpen.current)
+          wasOpen.current = false
+        }}
+        {...props}
+      />
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="start" sideOffset={4} collisionPadding={8} className={menu}>
           <MenuItems items={items} />

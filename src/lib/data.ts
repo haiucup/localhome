@@ -6,11 +6,9 @@ export const LIMITS = {
   shortcutName: 30,
   // chrome.storage.sync membatasi 8 KB per item; batas ini menjaga 12 shortcut tetap muat.
   shortcutUrl: 500,
-  projects: 30,
-  projectName: 40,
 } as const
 
-export const WIDGETS = ['bookmarks', 'clock', 'search', 'shortcuts', 'todos', 'localhost', 'weather', 'github'] as const
+export const WIDGETS = ['bookmarks', 'clock', 'search', 'shortcuts', 'todos', 'weather'] as const
 export type WidgetId = (typeof WIDGETS)[number]
 
 export const THEMES = ['system', 'light', 'dark'] as const
@@ -33,8 +31,6 @@ export interface Settings {
   theme: Theme
   widgets: Record<WidgetId, boolean>
   city: City | null
-  githubUsername: string
-  checkLocalhost: boolean
   /** 'image' = gambar harian, 'custom' = gambar pengguna, 'theme' = warna tema, selain itu warna hex. */
   background: string
 }
@@ -43,12 +39,6 @@ export interface Shortcut {
   id: string
   name: string
   url: string
-}
-
-export interface Project {
-  id: string
-  name: string
-  port: number
 }
 
 export interface Todo {
@@ -102,13 +92,6 @@ export function normalizeUrl(input: string): string | null {
   }
 }
 
-export function parsePort(input: unknown): number | null {
-  const value = typeof input === 'string' && /^\d{1,5}$/.test(input.trim()) ? Number(input) : input
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 65535 ? value : null
-}
-
-export const isGithubUsername = (value: string): boolean => /^[a-z\d](?:[a-z\d-]{0,38})$/i.test(value)
-
 function parseCity(raw: unknown): City | null {
   if (!isRecord(raw)) return null
   const { lat, lon } = raw
@@ -121,7 +104,6 @@ function parseCity(raw: unknown): City | null {
 export function parseSettings(raw: unknown): Settings {
   const value = isRecord(raw) ? raw : {}
   const widgets = isRecord(value.widgets) ? value.widgets : {}
-  const github = text(value.githubUsername, 39)
   const background = text(value.background, 10)
   return {
     onboarded: bool(value.onboarded, false),
@@ -133,8 +115,6 @@ export function parseSettings(raw: unknown): Settings {
     theme: THEMES.find((theme) => theme === value.theme) ?? 'system',
     widgets: Object.fromEntries(WIDGETS.map((id) => [id, bool(widgets[id], true)])) as Settings['widgets'],
     city: parseCity(value.city),
-    githubUsername: isGithubUsername(github) ? github : '',
-    checkLocalhost: bool(value.checkLocalhost, true),
     background: background === 'theme' || background === 'custom' || /^#[\da-f]{6}$/i.test(background) ? background : 'image',
   }
 }
@@ -148,12 +128,6 @@ export const parseShortcuts = (raw: unknown): Shortcut[] =>
     const url = typeof item.url === 'string' ? normalizeUrl(item.url) : null
     return url ? { name: text(item.name, LIMITS.shortcutName) || new URL(url).hostname, url } : null
   }).slice(0, LIMITS.shortcuts)
-
-export const parseProjects = (raw: unknown): Project[] =>
-  parseList<Project>(raw, (item) => {
-    const port = parsePort(item.port)
-    return port ? { name: text(item.name, LIMITS.projectName) || `localhost:${port}`, port } : null
-  }).slice(0, LIMITS.projects)
 
 export const parseTodos = (raw: unknown): Todo[] =>
   parseList<Todo>(raw, (item) => {

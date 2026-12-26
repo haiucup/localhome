@@ -10,11 +10,9 @@ Extension Chrome yang mengganti halaman New Tab dengan dashboard untuk developer
 - **Jam dan salam:** format 12 atau 24 jam, detik, salam, dan blur card bisa diatur.
 - **Pencarian:** memakai mesin pencari default Chrome.
 - **Shortcut:** sampai 12 situs, bisa diurutkan.
-- **Bookmark:** isi bookmarks bar Chrome, termasuk folder dan ikon situs.
-- **Cuaca:** suhu dan kondisi kota pilihan, tanpa izin lokasi.
+- **Bookmark:** isi bookmarks bar Chrome, termasuk folder dan ikon situs. Urutannya bisa digeser, dan ikut berubah di Chrome.
+- **Cuaca:** suhu dan kondisi kota pilihan, tanpa izin lokasi. Kota di Indonesia memakai data BMKG, kota lain memakai Open-Meteo.
 - **To-do:** daftar tugas yang tetap ada setelah Chrome ditutup.
-- **Localhost:** daftar proyek lokal dengan status menyala atau mati, diperiksa tiap 10 detik selama widget dibuka.
-- **GitHub:** PR dan issue publik yang masih terbuka berdasarkan username.
 - **Tampilan:** tema terang, gelap, atau ikut sistem. Background memakai gambar harian, gambar sendiri, atau warna polos.
 - **Cadangan:** semua data bisa diekspor ke satu file JSON dan dipulihkan.
 
@@ -43,8 +41,9 @@ Chrome membaca extension langsung dari folder `dist`, jadi jangan dipindahkan at
 | `npm test` | Tes logika |
 | `python3 scripts/make-images.py` | Membuat ulang background dan ikon (butuh Pillow) |
 | `python3 scripts/make-logo.py` | Membuat ulang logo tema terang dan gelap (butuh Pillow) |
+| `python3 -I scripts/make-areas.py` | Membuat ulang tabel kecamatan untuk BMKG (sumber data ada di dalam skrip) |
 
-`npm run dev` berjalan sebagai halaman web biasa. Bookmark yang tampil hanya contoh, status localhost tidak aktif, dan datanya terpisah dari extension. Untuk mencoba semua fitur, pakai versi extension.
+`npm run dev` berjalan sebagai halaman web biasa. Bookmark yang tampil hanya contoh, dan datanya terpisah dari extension. Untuk mencoba semua fitur, pakai versi extension.
 
 Setelah kode berubah, cukup buka tab baru. Kalau `manifest.json` berubah, klik ikon muat ulang di kartu Localhome di `chrome://extensions`.
 
@@ -59,7 +58,7 @@ src/
   lib/
     data.ts        bentuk dan validasi data
     storage.ts     baca, tulis, dan migrasi data
-    cache.ts       cache untuk cuaca dan GitHub
+    cache.ts       cache untuk cuaca
     backup.ts      ekspor dan impor
     strings.ts     semua teks antarmuka
 ```
@@ -74,14 +73,15 @@ Dibuat dengan React, TypeScript, Vite, Tailwind CSS, dan shadcn/ui.
 | `search` | Mencari lewat mesin pencari default | Saat dipasang |
 | `favicon` | Menampilkan ikon situs di bookmark | Saat dipasang |
 | `bookmarks` | Membaca bookmarks bar | Saat widget Bookmarks dinyalakan |
-| `http://localhost/*` | Memeriksa status proyek lokal | Saat proyek pertama ditambah |
 
 ## Privasi
 
 Localhome tidak memakai analytics. Data yang keluar dari browser hanya:
 
-- nama kota yang dicari dan koordinat kota pilihan, ke [Open-Meteo](https://open-meteo.com/)
-- username GitHub, ke API GitHub
+- nama kota yang dicari, ke [Open-Meteo](https://open-meteo.com/)
+- untuk cuaca: kode kelurahan terdekat ke [BMKG](https://www.bmkg.go.id/) kalau kotanya di Indonesia, atau koordinat kota ke Open-Meteo kalau di luar Indonesia atau BMKG gagal
 - kata kunci pencarian, ke mesin pencari
 
-Setelan, shortcut, dan daftar proyek disimpan di `chrome.storage.sync`, jadi ikut tersinkron kalau sinkronisasi Chrome aktif. To-do, gambar background, dan cache hanya ada di perangkat. Data di perangkat terhapus saat extension dihapus, jadi ekspor dulu sebelum menghapusnya.
+Setelan dan shortcut disimpan di `chrome.storage.sync`, jadi ikut tersinkron kalau sinkronisasi Chrome aktif. To-do, gambar background, dan cache hanya ada di perangkat. Data di perangkat terhapus saat extension dihapus, jadi ekspor dulu sebelum menghapusnya.
+
+Tabel kecamatan diolah dari data [cahyadsn/wilayah](https://github.com/cahyadsn/wilayah) dan [wilayah_boundaries](https://github.com/cahyadsn/wilayah_boundaries), berlisensi MIT.
