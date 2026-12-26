@@ -49,9 +49,10 @@ function SettingsForm() {
   return (
     <div className="grid gap-4 overflow-y-auto px-4 pb-6">
       <NameField key={settings.name} value={settings.name} />
-      <Group title={strings.city.label}>
+      <div className="grid gap-1.5">
+        <span className="font-label font-medium">{strings.city.label}</span>
         <CityPicker value={settings.city} onChange={(city) => change({ city })} />
-      </Group>
+      </div>
       <GithubField
         key={`github-${settings.githubUsername}`}
         value={settings.githubUsername}
@@ -115,7 +116,7 @@ function SettingsForm() {
 
 const Group = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="grid gap-2">
-    <h3 className="font-label font-medium">{title}</h3>
+    <h3 className="font-label text-base font-medium">{title}</h3>
     {children}
   </section>
 )
@@ -137,7 +138,7 @@ function NameField({ value }: { value: string }) {
 }
 
 const Toggle = (props: { label: string; checked: boolean; onChange: (checked: boolean) => void }) => (
-  <label className="flex items-center justify-between gap-2 font-label">
+  <label className="flex items-center justify-between gap-2">
     {props.label}
     <Switch checked={props.checked} onCheckedChange={props.onChange} />
   </label>
