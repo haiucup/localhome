@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Localhome - New Tab for Developers",
+  "description": "A new tab for developers: clock, to-dos, shortcuts, weather, localhost project status, and a GitHub summary.",
+  "version": "0.1.0",
+  "minimum_chrome_version": "120",
+  "chrome_url_overrides": { "newtab": "index.html" },
+  "permissions": ["storage", "search", "favicon"],
+  "optional_permissions": ["bookmarks"],
+  "optional_host_permissions": ["http://localhost/*"],
+  "icons": { "128": "icons/128.png" }
+}
